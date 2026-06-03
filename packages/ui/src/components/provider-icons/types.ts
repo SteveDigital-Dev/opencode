@@ -28,6 +28,7 @@ export const iconNames = [
   "openrouter",
   "opencode",
   "openai",
+  "ollama",
   "ollama-cloud",
   "nvidia",
   "nebius",

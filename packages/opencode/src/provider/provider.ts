@@ -36,6 +36,7 @@ import { createGateway } from "@ai-sdk/gateway"
 import { createTogetherAI } from "@ai-sdk/togetherai"
 import { createPerplexity } from "@ai-sdk/perplexity"
 import { createVercel } from "@ai-sdk/vercel"
+import { createOllama } from "ollama-ai-provider"
 import { createGitLab, VERSION as GITLAB_PROVIDER_VERSION } from "@gitlab/gitlab-ai-provider"
 import { ProviderTransform } from "./transform"
 import { Installation } from "../installation"
@@ -78,6 +79,7 @@ export namespace Provider {
     "@gitlab/gitlab-ai-provider": createGitLab,
     // @ts-ignore (TODO: kill this code so we dont have to maintain it)
     "@ai-sdk/github-copilot": createGitHubCopilotOpenAICompatible,
+    "ollama-ai-provider": createOllama,
   }
 
   type CustomModelLoader = (sdk: any, modelID: string, options?: Record<string, any>) => Promise<any>
@@ -525,6 +527,37 @@ export namespace Provider {
           headers: {
             "X-Cerebras-3rd-Party-Integration": "opencode",
           },
+        },
+      }
+    },
+    ollama: async () => {
+      const config = await Config.get()
+      const providerConfig = config.provider?.["ollama"]
+      
+      // Ollama typically runs locally without requiring an API key
+      // but can be configured with custom baseURL
+      return {
+        autoload: true,
+        options: {
+          baseURL: providerConfig?.options?.baseURL ?? "http://localhost:11434/api",
+        },
+        async getModel(sdk: any, modelID: string) {
+          return sdk(modelID)
+        },
+      }
+    },
+    lmstudio: async () => {
+      const config = await Config.get()
+      const providerConfig = config.provider?.["lmstudio"]
+      
+      // LM Studio uses OpenAI-compatible API on localhost
+      return {
+        autoload: true,
+        options: {
+          baseURL: providerConfig?.options?.baseURL ?? "http://localhost:1234/v1",
+        },
+        async getModel(sdk: any, modelID: string) {
+          return sdk.languageModel(modelID)
         },
       }
     },
